@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>医学装备组听班排班表系统</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #34495e;
+            --accent-color: #3498db;
+            --border-color: #bdc3c7;
+            --weekend-color: #e74c3c;
+            --header-bg: #f8f9fa;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Microsoft YaHei', 'Segoe UI', sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 5px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        header {
+            background: var(--primary-color);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        h1 {
+            margin-bottom: 10px;
+            font-size: 1.8rem;
+        }
+        
+        .description {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            display: flex;
+            flex-wrap: wrap;
+        }
+        
+        .settings-panel {
+            flex: 1;
+            min-width: 300px;
+            padding: 20px;
+            background: var(--header-bg);
+            border-right: 1px solid var(--border-color);
+        }
+        
+        .result-panel {
+            flex: 2;
+            min-width: 700px;
+            padding: 20px;
+        }
+        
+        .panel-title {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            color: var(--primary-color);
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: var(--secondary-color);
+            font-size: 0.9rem;
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+        
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+        
+        .btn {
+            display: inline-block;
+            background: var(--accent-color);
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.3s;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .btn:hover {
+            background: #2980b9;
+        }
+        
+        .btn-success {
+            background: #27ae60;
+        }
+        
+        .btn-success:hover {
+            background: #219653;
+        }
+        
+        .schedule-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 0.85rem;
+        }
+        
+        .schedule-table th, .schedule-table td {
+            border: 1px solid var(--border-color);
+            padding: 8px 5px;
+            text-align: center;
+            vertical-align: middle;
+        }
+        
+        .schedule-table th {
+            background-color: var(--header-bg);
+            font-weight: 600;
+        }
+        
+        .schedule-table .weekend {
+            background-color: #fdf2f2;
+            color: var(--weekend-color);
+        }
+        
+        .schedule-table .highlight {
+            font-weight: bold;
+            background-color: #fff9e6;
+        }
+        
+        .contact-info, .instructions {
+            margin-top: 20px;
+            padding: 15px;
+            background: var(--header-bg);
+            border-radius: 4px;
+            font-size: 0.85rem;
+        }
+        
+        .contact-info h3, .instructions h3 {
+            margin-bottom: 10px;
+            color: var(--primary-color);
+            font-size: 1rem;
+        }
+        
+        .contact-info p, .instructions p {
+            margin-bottom: 5px;
+        }
+        
+        .instructions ul {
+            padding-left: 20px;
+        }
+        
+        .instructions li {
+            margin-bottom: 5px;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 15px;
+            color: #7f8c8d;
+            font-size: 0.8rem;
+            border-top: 1px solid var(--border-color);
+            background: var(--header-bg);
+        }
+        
+        @media (max-width: 900px) {
+            .main-content {
+                flex-direction: column;
+            }
+            
+            .settings-panel {
+                border-right: none;
+                border-bottom: 1px solid var(--border-color);
+            }
+        }
+        
+        @media (max-width: 600px) {
+            .schedule-table {
+                font-size: 0.75rem;
+            }
+            
+            .schedule-table th, .schedule-table td {
+                padding: 5px 2px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>医学装备组听班排班表系统</h1>
+            <p class="description">智能生成、管理和导出听班排班表（2026-2029年）</p>
+        </header>
+        
+        <div class="main-content">
+            <div class="settings-panel">
+                <h2 class="panel-title">排班设置</h2>
+                
+                <div class="form-group">
+                    <label for="yearSelect">选择年份</label>
+                    <select id="yearSelect">
+                        <option value="2026">2026年</option>
+                        <option value="2027">2027年</option>
+                        <option value="2028">2028年</option>
+                        <option value="2029">2029年</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="monthSelect">选择月份</label>
+                    <select id="monthSelect">
+                        <option value="1">1月</option>
+                        <option value="2">2月</option>
+                        <option value="3" selected>3月</option>
+                        <option value="4">4月</option>
+                        <option value="5">5月</option>
+                        <option value="6">6月</option>
+                        <option value="7">7月</option>
+                        <option value="8">8月</option>
+                        <option value="9">9月</option>
+                        <option value="10">10月</option>
+                        <option value="11">11月</option>
+                        <option value="12">12月</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="staffList">值班人员名单（每行一人）</label>
+                    <textarea id="staffList">张三
+李四
+王五
+赵六</textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="consecutiveDays">连续值班天数</label>
+                    <input type="number" id="consecutiveDays" min="1" max="30" value="7">
+                </div>
+                
+                <div class="form-group">
+                    <label for="contactInfo">联系方式（每行一人）</label>
+                    <textarea id="contactInfo">张三 159sssss59
+李四 18sssssss9
+王五 13733eeeee8
+赵六 13eeeeee6</textarea>
+                </div>
+                
+                <button id="generateBtn" class="btn">生成排班表</button>
+                
+                <div class="btn-group">
+                    <button id="exportWord" class="btn">导出Word</button>
+                    <button id="exportPdf" class="btn btn-success">导出PDF</button>
+                </div>
+                
+                <div class="instructions">
+                    <h3>使用说明</h3>
+                    <ul>
+                        <li>设置年份、月份和值班人员</li>
+                        <li>设置连续值班天数（通常为7天）</li>
+                        <li>点击"生成排班表"按钮</li>
+                        <li>使用导出功能保存文档</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="result-panel">
+                <h2 class="panel-title" id="resultTitle">2026年3月听班排班表</h2>
+                
+                <table class="schedule-table" id="scheduleTable">
+                    <thead>
+                        <tr>
+                            <th>周一</th>
+                            <th>周二</th>
+                            <th>周三</th>
+                            <th>周四</th>
+                            <th>周五</th>
+                            <th class="weekend">周六</th>
+                            <th class="weekend">周日</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scheduleBody">
+                        <!-- 排班内容将在这里生成 -->
+                    </tbody>
+                </table>
+                
+                <div class="contact-info">
+                    <h3>联系方式</h3>
+                    <div id="contactList">
+                        <!-- 联系方式将在这里生成 -->
+                    </div>
+                </div>
+                
+                <div class="instructions">
+                    <h3>听班说明</h3>
+                    <ul>
+                        <li>听班人员必须按时交接班，不得无故脱岗，不得迟到早退，电话保持畅通；</li>
+                        <li>听班人员每日必须按听班制度要求做好报修事项登记；</li>
+                        <li>备班：第二周听班人员为当天值班的人的备班，备班人员随时待命，电话必须保持畅通；</li>
+                        <li>当听班人员无法解决问题时通知备班人员协助，备班必须在一个小时内赶到现场；</li>
+                        <li>遇紧急情况应立即通知医学装备组长，并向领导汇报。</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>医学装备组听班排班表系统 &copy; 2026-2029</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 获取DOM元素
+            const yearSelect = document.getElementById('yearSelect');
+            const monthSelect = document.getElementById('monthSelect');
+            const staffList = document.getElementById('staffList');
+            const consecutiveDays = document.getElementById('consecutiveDays');
+            const contactInfo = document.getElementById('contactInfo');
+            const generateBtn = document.getElementById('generateBtn');
+            const exportWord = document.getElementById('exportWord');
+            const exportPdf = document.getElementById('exportPdf');
+            const resultTitle = document.getElementById('resultTitle');
+            const scheduleBody = document.getElementById('scheduleBody');
+            const contactList = document.getElementById('contactList');
+            
+            // 生成排班表
+            generateBtn.addEventListener('click', generateSchedule);
+            
+            // 导出功能
+            exportWord.addEventListener('click', exportToWord);
+            exportPdf.addEventListener('click', exportToPdf);
+            
+            // 初始化生成排班表
+            generateSchedule();
+            
+            function generateSchedule() {
+                // 获取输入值
+                const year = yearSelect.value;
+                const month = parseInt(monthSelect.value);
+                const staffText = staffList.value.trim();
+                const daysPerPerson = parseInt(consecutiveDays.value);
+                const contactText = contactInfo.value.trim();
+                
+                // 验证输入
+                if (!staffText) {
+                    alert('请输入值班人员名单');
+                    return;
+                }
+                
+                if (isNaN(daysPerPerson) || daysPerPerson < 1) {
+                    alert('请输入有效的连续值班天数');
+                    return;
+                }
+                
+                // 更新标题
+                resultTitle.textContent = `${year}年${month}月听班排班表`;
+                
+                // 获取人员列表
+                const staffArray = staffText.split('\n').filter(name => name.trim() !== '');
+                
+                // 计算月份天数
+                const daysInMonth = new Date(year, month, 0).getDate();
+                
+                // 计算第一天是星期几 (0=周日, 1=周一, ..., 6=周六)
+                const firstDay = new Date(year, month - 1, 1).getDay();
+                // 转换为我们的格式 (0=周一, 1=周二, ..., 6=周日)
+                const firstWeekday = (firstDay + 6) % 7;
+                
+                // 清空排班表
+                scheduleBody.innerHTML = '';
+                
+                // 生成排班表
+                let currentDay = 1;
+                let currentStaffIndex = 0;
+                
+                // 创建行，直到覆盖所有天数
+                while (currentDay <= daysInMonth) {
+                    const row = document.createElement('tr');
+                    
+                    // 填充一周的日期
+                    for (let i = 0; i < 7; i++) {
+                        const cell = document.createElement('td');
+                        
+                        // 如果是月份的第一周且日期还没开始，留空
+                        if (currentDay === 1 && i < firstWeekday) {
+                            cell.innerHTML = '';
+                            row.appendChild(cell);
+                            continue;
+                        }
+                        
+                        // 如果日期超出月份范围，留空
+                        if (currentDay > daysInMonth) {
+                            cell.innerHTML = '';
+                            row.appendChild(cell);
+                            continue;
+                        }
+                        
+                        // 添加日期
+                        const dateSpan = document.createElement('div');
+                        dateSpan.textContent = currentDay;
+                        cell.appendChild(dateSpan);
+                        
+                        // 添加值班人员
+                        const staffSpan = document.createElement('div');
+                        const currentStaff = staffArray[currentStaffIndex % staffArray.length];
+                        staffSpan.textContent = currentStaff;
+                        cell.appendChild(staffSpan);
+                        
+                        // 如果是周末，添加特殊样式
+                        if (i >= 5) {
+                            cell.classList.add('weekend');
+                        }
+                        
+                        // 如果是特殊日期（示例：每月11、14、17、20、25、26、28日），添加高亮
+                        const highlightDates = [11, 14, 17, 20, 25, 26, 28];
+                        if (highlightDates.includes(currentDay)) {
+                            cell.classList.add('highlight');
+                        }
+                        
+                        row.appendChild(cell);
+                        
+                        // 移动到下一天
+                        currentDay++;
+                        
+                        // 如果完成了当前人员的连续值班天数，移动到下一个人员
+                        if ((currentDay - 1) % daysPerPerson === 0) {
+                            currentStaffIndex++;
+                        }
+                    }
+                    
+                    scheduleBody.appendChild(row);
+                }
+                
+                // 更新联系方式
+                contactList.innerHTML = '';
+                const contactArray = contactText.split('\n').filter(line => line.trim() !== '');
+                contactArray.forEach(contact => {
+                    const p = document.createElement('p');
+                    p.textContent = contact;
+                    contactList.appendChild(p);
+                });
+            }
+            
+            function exportToWord() {
+                // 创建Word文档内容
+                const year = yearSelect.value;
+                const month = parseInt(monthSelect.value);
+                const title = `医学装备组听班排班表`;
+                const subtitle = `${year}年${month}月`;
+                
+                // 获取排班表HTML内容
+                const scheduleTable = document.getElementById('scheduleTable');
+                
+                // 获取联系方式和说明
+                const contactInfo = document.getElementById('contactList').innerHTML;
+                const instructions = document.querySelector('.instructions ul').innerHTML;
+                
+                // 创建Word文档内容
+                const content = `
+                    <html xmlns:o='urn:schemas-microsoft-com:office:office' 
+                          xmlns:w='urn:schemas-microsoft-com:office:word' 
+                          xmlns='http://www.w3.org/TR/REC-html40'>
+                    <head>
+                        <meta charset="utf-8">
+                        <title>${title}</title>
+                        <style>
+                            body { font-family: "Microsoft YaHei", sans-serif; }
+                            table { border-collapse: collapse; width: 100%; }
+                            th, td { border: 1px solid #000; padding: 5px; text-align: center; }
+                            th { background-color: #f2f2f2; }
+                            .weekend { background-color: #f9f2f2; color: #c00; }
+                            .highlight { font-weight: bold; background-color: #fff9e6; }
+                        </style>
+                    </head>
+                    <body>
+                        <h1 align="center">${title}</h1>
+                        <h2 align="center">${subtitle}</h2>
+                        ${scheduleTable.outerHTML}
+                        <h3>联系方式</h3>
+                        ${contactInfo}
+                        <h3>听班说明</h3>
+                        ${instructions}
+                    </body>
+                    </html>
+                `;
+                
+                // 创建Blob并下载
+                const blob = new Blob([content], { type: 'application/msword' });
+                const fileName = `${year}年${month}月医学装备组听班排班表.doc`;
+                saveAs(blob, fileName);
+            }
+            
+            function exportToPdf() {
+                // 使用jsPDF创建PDF
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                
+                const year = yearSelect.value;
+                const month = parseInt(monthSelect.value);
+                const title = `医学装备组听班排班表`;
+                const subtitle = `${year}年${month}月`;
+                
+                // 添加标题
+                doc.setFontSize(16);
+                doc.text(title, 105, 15, { align: 'center' });
+                doc.setFontSize(14);
+                doc.text(subtitle, 105, 25, { align: 'center' });
+                
+                // 添加表格
+                const table = document.getElementById('scheduleTable');
+                const rows = [];
+                
+                // 添加表头
+                const headerRow = [];
+                for (let i = 0; i < table.rows[0].cells.length; i++) {
+                    headerRow.push(table.rows[0].cells[i].textContent);
+                }
+                rows.push(headerRow);
+                
+                // 添加表格内容
+                for (let i = 1; i < table.rows.length; i++) {
+                    const row = [];
+                    for (let j = 0; j < table.rows[i].cells.length; j++) {
+                        const cell = table.rows[i].cells[j];
+                        const date = cell.children[0] ? cell.children[0].textContent : '';
+                        const staff = cell.children[1] ? cell.children[1].textContent : '';
+                        row.push(`${date}\n${staff}`);
+                    }
+                    rows.push(row);
+                }
+                
+                // 生成PDF表格
+                doc.autoTable({
+                    head: [rows[0]],
+                    body: rows.slice(1),
+                    startY: 30,
+                    styles: { fontSize: 8, cellPadding: 2 },
+                    headStyles: { fillColor: [242, 242, 242] }
+                });
+                
+                // 添加联系方式和说明
+                const finalY = doc.lastAutoTable.finalY + 10;
+                doc.setFontSize(10);
+                doc.text('联系方式', 14, finalY);
+                
+                const contactLines = contactInfo.value.split('\n');
+                let yPos = finalY + 7;
+                contactLines.forEach(line => {
+                    if (line.trim()) {
+                        doc.text(line.trim(), 14, yPos);
+                        yPos += 5;
+                    }
+                });
+                
+                doc.text('听班说明', 14, yPos + 5);
+                yPos += 12;
+                
+                const instructions = [
+                    '1. 听班人员必须按时交接班，不得无故脱岗，不得迟到早退，电话保持畅通；',
+                    '2. 听班人员每日必须按听班制度要求做好报修事项登记；',
+                    '3. 备班：第二周听班人员为当天值班的人的备班，备班人员随时待命，电话必须保持畅通；',
+                    '4. 当听班人员无法解决问题时通知备班人员协助，备班必须在一个小时内赶到现场；',
+                    '5. 遇紧急情况应立即通知医学装备组长，并向领导汇报。'
+                ];
+                
+                instructions.forEach(instruction => {
+                    doc.text(instruction, 14, yPos);
+                    yPos += 5;
+                });
+                
+                // 保存PDF
+                doc.save(`${year}年${month}月医学装备组听班排班表.pdf`);
+            }
+        });
+    </script>
+</body>
+</html>
